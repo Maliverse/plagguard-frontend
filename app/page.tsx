@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ShieldCheck, Loader2 } from 'lucide-react'
 import FileDropzone from '@/components/FileDropzone'
 import ResultsPanel from '@/components/ResultsPanel'
-import { analyzeDocuments } from '@/lib/api'
+import { analyzeDocuments, analyzeSingle, downloadReport } from '@/lib/api'
 
 type Mode = 'compare' | 'single'
 
@@ -21,24 +21,30 @@ export default function Home() {
     : suspectFile
 
   const handleAnalyze = async () => {
-    if (!suspectFile) return
-    setError('')
-    setLoading(true)
-    setLoadingMsg('Extracting text from documents…')
+  if (!suspectFile) return
+  setError('')
+  setLoading(true)
+  setLoadingMsg('Extracting text from documents…')
 
-    try {
-      setTimeout(() => setLoadingMsg('Running plagiarism analysis…'), 2000)
-      setTimeout(() => setLoadingMsg('Detecting AI-written passages…'), 5000)
-      setTimeout(() => setLoadingMsg('Almost done…'), 9000)
+  try {
+    setTimeout(() => setLoadingMsg('Running analysis…'), 2000)
+    setTimeout(() => setLoadingMsg('Detecting AI-written passages…'), 5000)
 
-      const res = await analyzeDocuments(sourceFile!, suspectFile)
-      setResult(res)
-    } catch (e: any) {
-      setError(e.message || 'Analysis failed. Please try again.')
-    } finally {
-      setLoading(false)
+    let res
+    if (mode === 'compare') {
+      res = await analyzeDocuments(sourceFile!, suspectFile)
+    } else {
+      res = await analyzeSingle(suspectFile)
+      // Normalize single-doc result to match compare format
+      res = { ...res, plagiarism: null, source_filename: '—', suspect_filename: res.filename }
     }
+    setResult(res)
+  } catch (e: any) {
+    setError(e.message || 'Analysis failed. Please try again.')
+  } finally {
+    setLoading(false)
   }
+}
 
   const handleReset = () => {
     setResult(null)
